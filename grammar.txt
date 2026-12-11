@@ -1,0 +1,9 @@
+program ::= stms* EOF
+stms    ::= {if_st | as_st}
+if_st   ::= "if" '(' ex ')' '{' stms '}' {"else" '{' stms '}' }?
+as_st   ::= VAR '=' ex
+
+ex   ::= term { ['+' '-'] term }*
+term ::= pow  { ['*' '/'] pow  }*
+pow  ::= prim { '^'       pow  }?
+prim ::= NUM | VAR | '(' ex ')'
