@@ -16,7 +16,7 @@ enum LANG_TOKENS
 
 enum LANG_OP_CODES
 {
-    OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_POW, OP_ASSIGN
+    LANG_OP_ADD, LANG_OP_SUB, LANG_OP_MUL, LANG_OP_DIV, LANG_OP_POW, LANG_OP_ASSIGN
 };
 
 union token_data_t
@@ -33,3 +33,4 @@ struct token_t
     const char* end_pos;
     token_data_t token_data;
 };
+

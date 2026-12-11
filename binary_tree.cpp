@@ -279,7 +279,8 @@ static void BinTreeDataToString(bin_tree_node_t* node, char* buffer, DUMP_FILE_T
             snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[NUM], node->data.num);
             break;
         case VAR:
-            snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[VAR], node->data.var);
+            snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[VAR],
+                node->data.var_info.len, node->data.var_info.name);
             break;
         case OPERAND:
             if (file_type == LISP_FILE || file_type == DOT_FILE)
@@ -441,10 +442,17 @@ BinTreeErrors BinTreeParseNode(const char* data_start, const char* data_end,
         return BIN_TREE_ERR_OK;
     }
 
-    if (data_len == 1 && isalpha((unsigned char)*data_start))
+    if (isalpha((unsigned char)*data_start) || *data_start == '_')
     {
+        for (unsigned int i = 1; i < data_len; i++)
+        {
+            unsigned char ch = (unsigned char)data_start[i];
+            if (!isalnum(ch) && ch != '_')
+                return BIN_TREE_SYNTAX_ERR;
+        }
         *elem_type = VAR;
-        elem->var = *data_start;
+        elem->var_info.name = data_start;
+        elem->var_info.len  = (unsigned int)data_len;
         return BIN_TREE_ERR_OK;
     }
 

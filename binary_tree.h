@@ -5,7 +5,7 @@
     if (pointer == NULL) return BIN_TREE_ERR_NULL_POINTER; \
 } while(0)
 
-static char INSTR_SEPARATOR = ';';
+static const char INSTR_SEPARATOR = ';';
 
 enum OP_CODE
 {
@@ -16,8 +16,8 @@ enum OP_CODE
     OP_DIV,
     OP_POW,
     OP_IF,
+    OP_ELSE,
     OP_AS,
-
 
     OP_SEQ
 };
@@ -55,23 +55,29 @@ struct op_info
 //TODO: AsFunc, IfFunc
 static const op_info op_table[] =
 {
-    [OP_ADD] = {OP_ADD, AddFunc, "+",  2, 1, INFIX},
-    [OP_SUB] = {OP_SUB, SubFunc, "-",  2, 1, INFIX},
-    [OP_MUL] = {OP_MUL, MulFunc, "*",  2, 2, INFIX},
-    [OP_DIV] = {OP_DIV, DivFunc, "/",  2, 2, PREFIX},
-    [OP_POW] = {OP_POW, NULL,    "^",  2, 3, INFIX},
-    [OP_AS]  = {OP_AS,  NULL,    "=",  2, 4, INFIX},
-    [OP_IF]  = {OP_IF,  NULL,    "if", 2, 4, INFIX},
-
-    [OP_SEQ] = {OP_SEQ, NULL,   ";", 2, 4, INFIX}
+    [OP_ADD]  = {OP_ADD,  AddFunc, "+",    2, 1, INFIX},
+    [OP_SUB]  = {OP_SUB,  SubFunc, "-",    2, 1, INFIX},
+    [OP_MUL]  = {OP_MUL,  MulFunc, "*",    2, 2, INFIX},
+    [OP_DIV]  = {OP_DIV,  DivFunc, "/",    2, 2, INFIX},
+    [OP_POW]  = {OP_POW,  NULL,    "^",    2, 3, INFIX},
+    [OP_AS]   = {OP_AS,   NULL,    "=",    2, 4, INFIX},
+    [OP_IF]   = {OP_IF,   NULL,    "if",   2, 4, INFIX},
+    [OP_ELSE] = {OP_ELSE, NULL,    "else", 2, 4, INFIX},
+    [OP_SEQ]  = {OP_SEQ,  NULL,    ";",    2, 4, INFIX}
 };
+
 static const size_t OP_TABLE_SIZE = sizeof(op_table) / sizeof(op_table[0]);
 
+struct var_info_t
+{
+    const char* name;
+    unsigned int len;
+};
 
 union bin_tree_elem_t
 {
     double num;
-    char var;
+    var_info_t var_info;
     OP_CODE operand;
 };
 
@@ -86,7 +92,7 @@ enum DifferType
 static const char* BIN_TREE_ELEM_SPEC[] =
 {
     [NUM] = "%lg",
-    [VAR] = "%c",
+    [VAR] = "%.*s",
     [OPERAND] = "%s"
 };
 
@@ -137,6 +143,7 @@ const int LEN_OF_DATA_STR = 16;
 const double POISON = 0xBEDA;
 const int LEN_OF_COMMAND = 128;
 const int NUM_OF_NODES_TO_NEW_LINE = 10;
+
 BinTreeErrors BinTreeInit(bin_tree_t* tree);
 BinTreeErrors BinTreeRemove(bin_tree_t* tree);
 void          BinTreeRemoveSubtree(bin_tree_node_t* node);
