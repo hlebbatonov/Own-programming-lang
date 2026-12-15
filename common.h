@@ -1,4 +1,6 @@
-
+#ifndef COMMON_H
+#define COMMON_H
+#include <stddef.h>
 enum LANG_TOKENS
 {
     TOK_EOF = 0,
@@ -7,6 +9,7 @@ enum LANG_TOKENS
     TOK_IF,
     TOK_ELSE,
     TOK_OP,
+    TOK_AS,
     TOK_LCASE,
     TOK_RCASE,
     TOK_LBRACE,
@@ -14,15 +17,26 @@ enum LANG_TOKENS
     TOK_SEP
 };
 
-enum LANG_OP_CODES
+enum OP_CODE
 {
-    LANG_OP_ADD, LANG_OP_SUB, LANG_OP_MUL, LANG_OP_DIV, LANG_OP_POW, LANG_OP_ASSIGN
+    OP_POISON = -1,
+    OP_ADD = 0,
+    OP_SUB,
+    OP_MUL,
+    OP_DIV,
+    OP_POW,
+    OP_IF,
+    OP_ELSE,
+    OP_AS,
+
+    OP_SEQ
 };
+
 
 union token_data_t
 {
     double num_val;
-    LANG_OP_CODES op_code;
+    OP_CODE op_code;
     struct {const char* var_name; unsigned int name_len;} var_ident;
 };
 
@@ -34,3 +48,34 @@ struct token_t
     token_data_t token_data;
 };
 
+struct lex_token_info_t
+{
+    const char* name;
+    size_t name_len;
+    LANG_TOKENS token;
+    OP_CODE lang_op_code;
+};
+
+static const lex_token_info_t KEYWORDS_TABLE[] =
+{
+    {"if",   sizeof("if") - 1,   TOK_IF,   OP_IF},
+    {"else", sizeof("else") - 1, TOK_ELSE, OP_ELSE}
+};
+static const size_t KEYWORDS_TABLE_SIZE = sizeof(KEYWORDS_TABLE) / sizeof(KEYWORDS_TABLE[0]);
+
+static const lex_token_info_t SYMBOLS_TABLE[] = {
+    {"(", sizeof("(") - 1, TOK_LCASE,  OP_POISON},
+    {")", sizeof(")") - 1, TOK_RCASE,  OP_POISON},
+    {"{", sizeof("{") - 1, TOK_LBRACE, OP_POISON},
+    {"}", sizeof("}") - 1, TOK_RBRACE, OP_POISON},
+    {";", sizeof(";") - 1, TOK_SEP,    OP_SEQ},
+    {"=", sizeof("=") - 1, TOK_OP,     OP_AS},
+    {"+", sizeof("+") - 1, TOK_OP,     OP_ADD},
+    {"-", sizeof("-") - 1, TOK_OP,     OP_SUB},
+    {"*", sizeof("*") - 1, TOK_OP,     OP_MUL},
+    {"/", sizeof("/") - 1, TOK_OP,     OP_DIV},
+    {"^", sizeof("^") - 1, TOK_OP,     OP_POW}
+};
+static const size_t SYMBOLS_TABLE_SIZE = sizeof(SYMBOLS_TABLE) / sizeof(SYMBOLS_TABLE[0]);
+
+#endif

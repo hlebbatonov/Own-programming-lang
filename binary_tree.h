@@ -1,3 +1,5 @@
+#include "common.h"
+
 #define VERIFY_ERROR(err) do {if (err != BIN_TREE_ERR_OK) return err;} while(0)
 
 #define VERIFY_NULL_POINTER(pointer) do                    \
@@ -7,20 +9,6 @@
 
 static const char INSTR_SEPARATOR = ';';
 
-enum OP_CODE
-{
-    OP_POISON = -1,
-    OP_ADD = 0,
-    OP_SUB,
-    OP_MUL,
-    OP_DIV,
-    OP_POW,
-    OP_IF,
-    OP_ELSE,
-    OP_AS,
-
-    OP_SEQ
-};
 
 enum OP_FIXITY
 {
@@ -81,7 +69,7 @@ union bin_tree_elem_t
     OP_CODE operand;
 };
 
-enum DifferType
+enum NodeType
 {
     POISON_TYPE = -1,
     NUM = 0,
@@ -123,7 +111,7 @@ enum BinTreeErrors
 
 struct bin_tree_node_t
 {
-    DifferType type;
+    NodeType type;
     bin_tree_elem_t data;
     bin_tree_node_t* left;
     bin_tree_node_t* right;
@@ -153,11 +141,11 @@ BinTreeErrors BinTreeLispDumpTree(bin_tree_t* tree, const char* lisp_filename);
 BinTreeErrors BinTreeGraphDumpTree(bin_tree_t* tree, const char* dot_filename);
 BinTreeErrors BinTreeGetTreeFromFile(bin_tree_t* tree, const char* lisp_filename);
 BinTreeErrors BinTreeAllocateNode(bin_tree_node_t** node, bin_tree_elem_t elem,
-                                    DifferType type, bin_tree_node_t* parent);
-bin_tree_node_t* BinTreeCreateNode(bin_tree_elem_t elem, DifferType type, bin_tree_node_t* parent,
+                                    NodeType type, bin_tree_node_t* parent);
+bin_tree_node_t* BinTreeCreateNode(bin_tree_elem_t elem, NodeType type, bin_tree_node_t* parent,
                                     bin_tree_node_t* left, bin_tree_node_t* right);
 BinTreeErrors  BinTreeParseNode(const char* data_start, const char* data_end,
-                                       bin_tree_elem_t* elem, DifferType* elem_type);
+                                       bin_tree_elem_t* elem, NodeType* elem_type);
 void BinTreeSkipSpaces(const char** curr_pos);
 
 BinTreeErrors BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* math_filename);

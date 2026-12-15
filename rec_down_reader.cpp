@@ -5,25 +5,25 @@
 #include <sys/stat.h>
 #include "binary_tree.h"
 #include "common.h"
+#include "lexer.h"
 
-static const char* curr_pos = NULL;
+static const token_t* curr_token = NULL;
 
 static bin_tree_node_t* GetStatements();
-static bin_tree_node_t* GetGrammar(const char* curr_pos);
+static bin_tree_node_t* GetGrammar(const token_t* curr_token);
 static bin_tree_node_t* GetAssigment();
-static bin_tree_node_t* GetIfStatement();
 static bin_tree_node_t* GetExpression();
 static bin_tree_node_t* GetTerm();
 static bin_tree_node_t* GetPrimary();
 static bin_tree_node_t* GetNumber();
 static bin_tree_node_t* GetPower();
 static bin_tree_node_t* GetId();
-static bin_tree_node_t* MakeNode(const char* start_pos, const char* end_pos,
-                                 bin_tree_node_t* left, bin_tree_node_t* right);
+static bin_tree_node_t* MakeNode(const token_t* token, bin_tree_node_t* left, bin_tree_node_t* right);
+BinTreeErrors           BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* prog_filename);
 
-#define CUR_TOK         (tokens[curr_idx])
-#define CHECK_TOK(t)    (CUR_TOK.token == (t))
-#define CHECK_OP(op)    (CUR_TOK.token == TOK_OP && CUR_TOK.token_data.op_code == (op))
+#define CUR_TOK         (curr_token)
+#define CHECK_TOK(t)    (CUR_TOK->token == (t))
+#define CHECK_OP(op)    (CUR_TOK->token == TOK_OP && CUR_TOK->token_data.op_code == (op))
 
 
 BinTreeErrors BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* prog_filename)
@@ -68,10 +68,14 @@ BinTreeErrors BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* prog_f
     buffer[bytes_read] = '\0';
     fclose(prog_file);
 
-    bin_tree_node_t* new_root = GetGrammar(buffer);
+    token_t* arr_of_tokens = LexerGetTokensArr(buffer);
+    if (arr_of_tokens == NULL) return BIN_TREE_ERR_NODE_CALLOC_ERROR;
+
+    bin_tree_node_t* new_root = GetGrammar(arr_of_tokens);
     if (new_root == NULL)
     {
-        fprintf(stderr, "Syntax error at pos %d (near '%c')\n", (int)(curr_pos - buffer), *curr_pos);
+        fprintf(stderr, "Syntax error at pos %d (near '%u')\n",
+                (int)(curr_token - arr_of_tokens), curr_token->token);
         BinTreeRemove(tree);
         free(buffer);
         return BIN_TREE_SYNTAX_ERR;
@@ -82,35 +86,35 @@ BinTreeErrors BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* prog_f
     return BIN_TREE_ERR_OK;
 }
 
-static bin_tree_node_t* GetGrammar(const char* str)
+static bin_tree_node_t* GetGrammar(const token_t* arr)
 {
-    if (str == NULL) return NULL;
-    curr_pos = str;
+    if (arr == NULL) return NULL;
+    curr_token = arr;
+    if (CHECK_TOK(TOK_EOF)) return NULL;
 
-    BinTreeSkipSpaces(&curr_pos);
-    if (*curr_pos == '\0') return NULL;
+    bin_tree_node_t* root = GetStatements();
+    if (root == NULL) return NULL;
 
-    return GetStatements();
+    if (!CHECK_TOK(TOK_EOF)) {BinTreeRemoveSubtree(root); return NULL;}
+
+    return root;
 }
 
 static bin_tree_node_t* GetStatements()
 {
-    BinTreeSkipSpaces(&curr_pos);
-    if (*curr_pos == '\0' || *curr_pos == '}') return NULL;
+    if (CHECK_TOK(TOK_EOF) || CHECK_TOK(TOK_RBRACE)) return NULL;
     bin_tree_node_t* instr = GetAssigment();
     if (instr == NULL) return NULL;
-    BinTreeSkipSpaces(&curr_pos);
-    if (*curr_pos != INSTR_SEPARATOR) {BinTreeRemoveSubtree(instr); return NULL;}
-    const char* sep_pos = curr_pos;
-    curr_pos++;
+    if (!CHECK_TOK(TOK_SEP)) { BinTreeRemoveSubtree(instr); return NULL; }
+    const token_t* sep_pos = curr_token;
+    curr_token++;
 
-    BinTreeSkipSpaces(&curr_pos);
-    if (*curr_pos == '\0') return instr;
+    if (CHECK_TOK(TOK_EOF) || CHECK_TOK(TOK_RBRACE)) return instr;
 
     bin_tree_node_t* next_statems = GetStatements();
     if (next_statems == NULL) {BinTreeRemoveSubtree(instr); return NULL;}
 
-    bin_tree_node_t* seq_node = MakeNode(sep_pos, sep_pos + 1, instr, next_statems);
+    bin_tree_node_t* seq_node = MakeNode(sep_pos, instr, next_statems);
     if (seq_node == NULL)
     {
         BinTreeRemoveSubtree(instr);
@@ -123,28 +127,26 @@ static bin_tree_node_t* GetStatements()
 
 static bin_tree_node_t* GetNumber()
 {
-    BinTreeSkipSpaces(&curr_pos);
-    const char* op = curr_pos;
-    while ('0' <= *curr_pos && *curr_pos <= '9')
-        curr_pos++;
-    if (curr_pos == op) return NULL;
-    return MakeNode(op, curr_pos, NULL, NULL);
+    if (!CHECK_TOK(TOK_NUM)) return NULL;
+    const token_t* num = curr_token;
+    curr_token++;
+    return MakeNode(num, NULL, NULL);
 }
 
 static bin_tree_node_t* GetAssigment()
 {
     bin_tree_node_t* var = GetId();
     if (var == NULL) return NULL;
-    BinTreeSkipSpaces(&curr_pos);
-    if (*curr_pos == '=')
+
+    if (CHECK_OP(OP_AS))
     {
-        const char* op = curr_pos;
-        curr_pos++;
+        const token_t* op = curr_token;
+        curr_token++;
         bin_tree_node_t* val = GetExpression();
-        if (val == NULL) return NULL;
-        BinTreeSkipSpaces(&curr_pos);
-        return MakeNode(op, op + 1, var, val);
+        if (val == NULL) {BinTreeRemoveSubtree(var); return NULL;}
+        return MakeNode(op, var, val);
     }
+
     BinTreeRemoveSubtree(var);
     return NULL;
 }
@@ -153,16 +155,13 @@ static bin_tree_node_t* GetExpression()
 {
     bin_tree_node_t* val = GetTerm();
     if (val == NULL) return NULL;
-    BinTreeSkipSpaces(&curr_pos);
-    while (*curr_pos == '+' || *curr_pos == '-')
+    while (CHECK_OP(OP_ADD) || CHECK_OP(OP_SUB))
     {
-        const char* op = curr_pos;
-        curr_pos++;
+        const token_t* op = curr_token;
+        curr_token++;
         bin_tree_node_t* val_next = GetTerm();
         if (val_next == NULL) {BinTreeRemoveSubtree(val); return NULL;}
-        val = MakeNode(op, op + 1, val, val_next);
-
-        BinTreeSkipSpaces(&curr_pos);
+        val = MakeNode(op, val, val_next);
     }
     return val;
 }
@@ -171,34 +170,30 @@ static bin_tree_node_t* GetTerm()
 {
     bin_tree_node_t* val = GetPower();
     if (val == NULL) return NULL;
-    BinTreeSkipSpaces(&curr_pos);
-    while (*curr_pos == '*' || *curr_pos == '/')
+    while (CHECK_OP(OP_MUL) || CHECK_OP(OP_DIV))
     {
-        const char* op = curr_pos;
-        curr_pos++;
+        const token_t* op = curr_token;
+        curr_token++;
         bin_tree_node_t* val_next = GetPower();
         if (val_next == NULL) {BinTreeRemoveSubtree(val); return NULL;}
-        val = MakeNode(op, op + 1, val, val_next);
-        BinTreeSkipSpaces(&curr_pos);
+        val = MakeNode(op, val, val_next);
     }
     return val;
 }
 
 static bin_tree_node_t* GetPrimary()
 {
-    BinTreeSkipSpaces(&curr_pos);
     bin_tree_node_t* val = 0;
-    if (*curr_pos == '(')
+    if (CHECK_TOK(TOK_LCASE))
     {
-        curr_pos++;
+        curr_token++;
         val = GetExpression();
         if (val == NULL) return NULL;
-        BinTreeSkipSpaces(&curr_pos);
-        if (*curr_pos != ')') {BinTreeRemoveSubtree(val); return NULL;}
-        curr_pos++;
+        if (!CHECK_TOK(TOK_RCASE)) {BinTreeRemoveSubtree(val); return NULL;}
+        curr_token++;
         return val;
     }
-    else if (('a' <= *curr_pos && *curr_pos <= 'z'))
+    else if (CHECK_TOK(TOK_VAR))
         return GetId();
 
     else return GetNumber();
@@ -206,83 +201,77 @@ static bin_tree_node_t* GetPrimary()
 
 static bin_tree_node_t* GetPower()
 {
-    BinTreeSkipSpaces(&curr_pos);
     bin_tree_node_t* val = GetPrimary();
     if (val == NULL) return NULL;
-    BinTreeSkipSpaces(&curr_pos);
-    if (*curr_pos == '^')
+    if (CHECK_OP(OP_POW))
     {
-        const char* op = curr_pos;
-        curr_pos++;
+        const token_t* op = curr_token;
+        curr_token++;
         bin_tree_node_t* val_next = GetPower();
         if (val_next == NULL) {BinTreeRemoveSubtree(val); return NULL;}
-        val = MakeNode(op, op + 1, val, val_next);
-        BinTreeSkipSpaces(&curr_pos);
+        val = MakeNode(op, val, val_next);
+
     }
     return val;
 }
 
 static bin_tree_node_t* GetId()
 {
-    BinTreeSkipSpaces(&curr_pos);
-    const char* start_pos = curr_pos;
+    if (!CHECK_TOK(TOK_VAR)) return NULL;
 
-    while (('a' <= *curr_pos && *curr_pos <= 'z') ||
-           ('0' <= *curr_pos && *curr_pos <= '9')) curr_pos++;
+    const token_t* start_pos = curr_token;
+    curr_token++;
 
-    const char* end_pos = curr_pos;
-    if (start_pos == end_pos) return NULL;
-
-    BinTreeSkipSpaces(&curr_pos);
-
-    if (*curr_pos == '_')
+    if (CHECK_TOK(TOK_LCASE))
     {
-        curr_pos++;
-        bin_tree_node_t* base = GetPrimary();
-        if (base == NULL) return NULL;
-
-        BinTreeSkipSpaces(&curr_pos);
-        if (*curr_pos != '(') { BinTreeRemoveSubtree(base); return NULL; }
-        curr_pos++;
-
+        curr_token++;
         bin_tree_node_t* arg = GetExpression();
-        if (arg == NULL) {BinTreeRemoveSubtree(base); return NULL;}
+        if (arg == NULL) return NULL;
 
-        BinTreeSkipSpaces(&curr_pos);
-        if (*curr_pos != ')')
+        if (!CHECK_TOK(TOK_RCASE))
         {
-            BinTreeRemoveSubtree(base);
             BinTreeRemoveSubtree(arg);
             return NULL;
         }
-        curr_pos++;
+        curr_token++;
 
-        return MakeNode(start_pos, end_pos, base, arg);
+        return MakeNode(start_pos, arg, NULL);
     }
 
-    if (*curr_pos == '(')
-    {
-        curr_pos++;
-        bin_tree_node_t* arg = GetExpression();
-        if (arg == NULL) return NULL;
-        BinTreeSkipSpaces(&curr_pos);
-        if (*curr_pos != ')') {BinTreeRemoveSubtree(arg); return NULL;}
-        curr_pos++;
-        return MakeNode(start_pos, end_pos, arg, NULL);
-    }
-    return MakeNode(start_pos, end_pos, NULL, NULL);
-
+    return MakeNode(start_pos, NULL, NULL);
 }
 
-
-static bin_tree_node_t* MakeNode(const char* start_pos, const char* end_pos,
-                                 bin_tree_node_t* left, bin_tree_node_t* right)
+static bin_tree_node_t* MakeNode(const token_t* token, bin_tree_node_t* left, bin_tree_node_t* right)
 {
+    if (token == NULL) return NULL;
+
     bin_tree_elem_t elem = {};
-    DifferType type = {};
-    if (start_pos == NULL) return NULL;
-    if (end_pos == NULL) return NULL;
-    if (BinTreeParseNode(start_pos, end_pos, &elem, &type) != BIN_TREE_ERR_OK) return NULL;
+    NodeType type = POISON_TYPE;
+
+    switch (token->token)
+    {
+        case TOK_NUM:
+            type = NUM;
+            elem.num = token->token_data.num_val;
+            break;
+
+        case TOK_VAR:
+            type = VAR;
+            elem.var_info.name = token->token_data.var_ident.var_name;
+            elem.var_info.len  = token->token_data.var_ident.name_len;
+            break;
+
+        case TOK_OP:
+        case TOK_IF:
+        case TOK_ELSE:
+        case TOK_SEP:
+            type = OPERAND;
+            elem.operand = token->token_data.op_code;
+            break;
+
+        default:
+            return NULL;
+    }
 
     bin_tree_node_t* node = BinTreeCreateNode(elem, type, NULL, left, right);
     if (node == NULL) return NULL;

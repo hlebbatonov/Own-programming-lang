@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "binary_tree.h"
+#include "rec_down_reader.h"
 
 
 BinTreeErrors    DiffTree(bin_tree_t* tree);

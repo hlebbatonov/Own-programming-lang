@@ -78,7 +78,7 @@ static BinTreeErrors BinTreeVerifySubtree(bin_tree_node_t* node, unsigned int* c
     return BIN_TREE_ERR_OK;
 }
 
-bin_tree_node_t* BinTreeCreateNode(bin_tree_elem_t elem, DifferType type, bin_tree_node_t* parent,
+bin_tree_node_t* BinTreeCreateNode(bin_tree_elem_t elem, NodeType type, bin_tree_node_t* parent,
                                     bin_tree_node_t* left, bin_tree_node_t* right)
 {
     bin_tree_node_t* new_node = NULL;
@@ -94,7 +94,7 @@ bin_tree_node_t* BinTreeCreateNode(bin_tree_elem_t elem, DifferType type, bin_tr
 BinTreeErrors BinTreeAllocateNode(
                 bin_tree_node_t** node,
                 bin_tree_elem_t elem,
-                DifferType type,
+                NodeType type,
                 bin_tree_node_t* parent)
 {
     if (node == NULL) return BIN_TREE_ERR_NULL_POINTER;
@@ -164,6 +164,51 @@ static BinTreeErrors BinTreeLispDumpNode(bin_tree_node_t* node, FILE* lisp_file)
 
     fprintf(lisp_file, ")");
     return BIN_TREE_ERR_OK;
+}
+
+
+static void BinTreePointerToString(bin_tree_node_t* pointer, char* buffer)
+{
+    assert(buffer != NULL);
+
+    if (pointer == NULL)
+        snprintf(buffer, LEN_OF_POINTER_NAME, "NULL");
+    else
+        snprintf(buffer, LEN_OF_POINTER_NAME, "%p", (void*)pointer);
+}
+
+static void BinTreeDataToString(bin_tree_node_t* node, char* buffer, DUMP_FILE_TYPE file_type)
+{
+    assert(node != NULL);
+    assert(buffer != NULL);
+    if (file_type <= POISON_FILE || file_type >= NUM_OF_FILE_TYPES)
+        {fprintf(stderr, "Error: incorrect file type\n"); return;}
+    switch (node->type)
+    {
+        case NUM:
+            snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[NUM], node->data.num);
+            break;
+        case VAR:
+            if (node->data.var_info.name == NULL)
+                snprintf(buffer, LEN_OF_DATA_STR, "NULL");
+            else
+                snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[VAR],
+                    (int)node->data.var_info.len, node->data.var_info.name);
+            break;
+        case OPERAND:
+        {
+            OP_CODE op = node->data.operand;
+            if (op < 0 || (size_t)op >= OP_TABLE_SIZE || op_table[op].lisp_name == NULL)
+                snprintf(buffer, LEN_OF_DATA_STR, "BAD_OP(%d)", (int)op);
+            else
+                snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[OPERAND],
+                         op_table[op].lisp_name);
+            break;
+        }
+        case POISON_TYPE: default:
+            snprintf(buffer, LEN_OF_DATA_STR, "POISON");
+            break;
+    }
 }
 
 BinTreeErrors BinTreeGraphDumpTree(bin_tree_t* tree, const char* dot_filename)
@@ -257,42 +302,6 @@ static BinTreeErrors BinTreeGraphDumpSubtree(bin_tree_node_t* node, FILE* dot_fi
     return BIN_TREE_ERR_OK;
 }
 
-static void BinTreePointerToString(bin_tree_node_t* pointer, char* buffer)
-{
-    assert(buffer != NULL);
-
-    if (pointer == NULL)
-        snprintf(buffer, LEN_OF_POINTER_NAME, "NULL");
-    else
-        snprintf(buffer, LEN_OF_POINTER_NAME, "%p", (void*)pointer);
-}
-
-static void BinTreeDataToString(bin_tree_node_t* node, char* buffer, DUMP_FILE_TYPE file_type)
-{
-    assert(node != NULL);
-    assert(buffer != NULL);
-    if (file_type <= POISON_FILE || file_type >= NUM_OF_FILE_TYPES)
-        {fprintf(stderr, "Error: incorrect file type\n"); return;}
-    switch (node->type)
-    {
-        case NUM:
-            snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[NUM], node->data.num);
-            break;
-        case VAR:
-            snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[VAR],
-                node->data.var_info.len, node->data.var_info.name);
-            break;
-        case OPERAND:
-            if (file_type == LISP_FILE || file_type == DOT_FILE)
-                snprintf(buffer, LEN_OF_DATA_STR, BIN_TREE_ELEM_SPEC[OPERAND],
-                            op_table[node->data.operand].lisp_name);
-            break;
-        case POISON_TYPE: default:
-            snprintf(buffer, LEN_OF_DATA_STR, "NULL");
-            break;
-    }
-}
-
 //!SECTION
 
 //SECTION - Read functions
@@ -377,7 +386,7 @@ static BinTreeErrors BinTreeLispGetNodeFromBuffer(
 
 
     bin_tree_elem_t elem = {};
-    DifferType elem_type = POISON_TYPE;
+    NodeType elem_type = POISON_TYPE;
 
     VERIFY_ERROR(BinTreeParseNode(data_start_pos, data_end_pos, &elem, &elem_type));
     VERIFY_ERROR(BinTreeAllocateNode(node, elem, elem_type, NULL));
@@ -414,7 +423,7 @@ static const op_info* BinTreeGetOp(const char* data_start, size_t data_len)
 }
 
 BinTreeErrors BinTreeParseNode(const char* data_start, const char* data_end,
-                                       bin_tree_elem_t* elem, DifferType* elem_type)
+                                       bin_tree_elem_t* elem, NodeType* elem_type)
 {
     if (data_start == NULL) return BIN_TREE_ERR_NULL_POINTER;
     if (data_end == NULL) return BIN_TREE_ERR_NULL_POINTER;
