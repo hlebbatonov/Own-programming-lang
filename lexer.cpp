@@ -7,6 +7,7 @@
 #include "binary_tree.h"
 #include "common.h"
 #include "lexer.h"
+#include <assert.h>
 
 const size_t MAX_NUM_OF_TOKENS = 16384;
 
@@ -20,6 +21,8 @@ static const lex_token_info_t* LexerGetFromTable(const lex_token_info_t* table, 
 
 static token_t MakeToken(LANG_TOKENS token_type, const char* start, const char* end, token_data_t data)
 {
+    assert(start != NULL); assert(end != NULL);
+
     token_t token = {};
     token.token = token_type;
     token.start_pos = start;
@@ -50,7 +53,8 @@ static void LexerParseWord(const char** curr_pos, token_t* token)
 
 static bool LexerTryParseSymbol(const char** curr_pos, token_t* token)
 {
-    const lex_token_info_t* sym = LexerGetFromTable(SYMBOLS_TABLE, SYMBOLS_TABLE_SIZE, *curr_pos, 1);
+    const lex_token_info_t* sym = LexerGetFromTable(SYMBOLS_TABLE, SYMBOLS_TABLE_SIZE, *curr_pos, 2);
+    if (sym == NULL) sym = LexerGetFromTable(SYMBOLS_TABLE, SYMBOLS_TABLE_SIZE, *curr_pos, 1);
     if (sym == NULL) return false;
 
     token_data_t token_data = {};
@@ -66,6 +70,7 @@ static void LexerParseNumber(const char** curr_pos, token_t* token)
     const char* start_pos = *curr_pos;
     char* end_num = NULL;
     double val = strtod(*curr_pos, &end_num);
+    // TODO: if(end_num == curr_pos) {error}
     *curr_pos = (const char*)end_num;
     token_data_t token_data = {};
     token_data.num_val = val;
@@ -77,6 +82,7 @@ token_t* LexerGetTokensArr(const char* buffer)
 {
     if (buffer == NULL) {fprintf(stderr, "Error: input buffer is NULL\n"); return NULL;}
 
+    // TODO: realloc *2
     token_t* tokens = (token_t*)calloc(MAX_NUM_OF_TOKENS, sizeof(token_t));
     if (tokens == NULL) {fprintf(stderr, "Error: calloc for tokens arr failed\n"); return NULL;}
 
@@ -99,6 +105,7 @@ token_t* LexerGetTokensArr(const char* buffer)
 
         if (isalpha((unsigned char)*curr_pos) || *curr_pos == '_')
         {
+            // return bool from LexerParseWord
             LexerParseWord(&curr_pos, cur_tok);
             curr_num_of_tokens++;
         }

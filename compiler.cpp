@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include "binary_tree.h"
 #include "rec_down_reader.h"
-
+#include "asm_translator.h"
 
 BinTreeErrors    DiffTree(bin_tree_t* tree);
 bin_tree_node_t* DiffNode(bin_tree_node_t* node);
@@ -48,62 +48,12 @@ int main()
 
     fprintf(stderr, "%d\n", BinTreeGetTreeFromFileRecDown(&tree, "test.sgl"));
     BinTreeLispDumpTree(&tree, "test_out.txt");
-    BinTreeLispDumpTree(&tree, "test_after_out.txt");
+    AsmTranslateTree(&tree, "test.asm");
     //fprintf(stderr, "%d\n", SimplifyTree(&tree));
-    BinTreeLispDumpTree(&tree, "test_after_out_simply.txt");
+    //BinTreeLispDumpTree(&tree, "test_after_out_simply.txt");
     BinTreeGraphDumpTree(&tree, "test_gr.txt");
     BinTreeRemove(&tree);
 }
-/*
-BinTreeErrors DiffTree(bin_tree_t* tree)
-{
-    VERIFY_NULL_POINTER(tree);
-    bin_tree_node_t* differed_root = DiffNode(tree->root);
-    if (differed_root == NULL) return BIN_TREE_ALLOC_ERR;
-
-    BinTreeRemoveSubtree(tree->root);
-    tree->root = differed_root;
-    tree->num_of_nodes = BinTreeCountNodes(tree->root);
-
-    return BIN_TREE_ERR_OK;
-}
-*/
-/*
-bin_tree_node_t* DiffNode(bin_tree_node_t* node)
-{
-    if (node == NULL) return NULL;
-
-    switch(node->type)
-    {
-        case NUM: return NUM_(0);
-        case VAR: return NUM_(1);
-        case OPERAND:
-        {
-            switch(node->data.operand)
-            {
-                case OP_ADD: return ADD_(dL, dR);
-                case OP_SUB: return SUB_(dL, dR);
-                case OP_MUL: return ADD_(MUL_(dL, cR), MUL_(cL, dR));
-                case OP_DIV: return DIV_(SUB_(MUL_(dL, cR), MUL_(cL, dR)), POW_(cR, NUM_(2)));
-
-                case OP_POW:
-                    if (node->right != NULL && node->right->type == NUM)
-                    {
-                        double n = node->right->data.num;
-                        return MUL_(MUL_(NUM_(n), POW_(cL, NUM_(n - 1))), dL);
-                    }
-                    else if (node->left->type == NUM)
-                        return MUL_(MUL_(POW_(cL, cR), LN_(cL)), dR);
-                    else if (node->left->type == VAR)
-                        return MUL_(POW_(cL, cR), ADD_(MUL_(dR, LN_(cL)), DIV_(MUL_(cR, dL), cL)));
-                    return NULL;
-
-                case OP_POISON: default: return NULL;
-            }
-        }
-        case POISON_TYPE: default: return NULL;
-    }
-}*/
 
 bin_tree_node_t* CopyNode(bin_tree_node_t* node)
 {

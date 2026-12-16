@@ -1,3 +1,5 @@
+#ifndef BINARY_TREE_H
+#define BINARY_TREE_H
 #include "common.h"
 
 #define VERIFY_ERROR(err) do {if (err != BIN_TREE_ERR_OK) return err;} while(0)
@@ -40,18 +42,19 @@ struct op_info
     unsigned int priority;
     OP_FIXITY fixity;
 };
-//TODO: AsFunc, IfFunc
+
 static const op_info op_table[] =
 {
-    [OP_ADD]  = {OP_ADD,  AddFunc, "+",    2, 1, INFIX},
-    [OP_SUB]  = {OP_SUB,  SubFunc, "-",    2, 1, INFIX},
-    [OP_MUL]  = {OP_MUL,  MulFunc, "*",    2, 2, INFIX},
-    [OP_DIV]  = {OP_DIV,  DivFunc, "/",    2, 2, INFIX},
-    [OP_POW]  = {OP_POW,  NULL,    "^",    2, 3, INFIX},
-    [OP_AS]   = {OP_AS,   NULL,    "=",    2, 4, INFIX},
-    [OP_IF]   = {OP_IF,   NULL,    "if",   2, 4, INFIX},
-    [OP_ELSE] = {OP_ELSE, NULL,    "else", 2, 4, INFIX},
-    [OP_SEQ]  = {OP_SEQ,  NULL,    ";",    2, 4, INFIX}
+    [OP_ADD]  = {OP_ADD,  AddFunc, "+",     2, 1, INFIX},
+    [OP_SUB]  = {OP_SUB,  SubFunc, "-",     2, 1, INFIX},
+    [OP_MUL]  = {OP_MUL,  MulFunc, "*",     2, 2, INFIX},
+    [OP_DIV]  = {OP_DIV,  DivFunc, "/",     2, 2, INFIX},
+    [OP_POW]  = {OP_POW,  NULL,    "^",     2, 3, INFIX},
+    [OP_AS]   = {OP_AS,   NULL,    "=",     2, 4, INFIX},
+    [OP_IF]   = {OP_IF,   NULL,    "if",    2, 4, INFIX},
+    [OP_ELSE] = {OP_ELSE, NULL,    "else",  2, 4, INFIX},
+    [OP_OUT]  = {OP_OUT,  NULL,    "print", 1, 4, PREFIX},
+    [OP_SEQ]  = {OP_SEQ,  NULL,    ";",     2, 4, INFIX}
 };
 
 static const size_t OP_TABLE_SIZE = sizeof(op_table) / sizeof(op_table[0]);
@@ -149,3 +152,5 @@ BinTreeErrors  BinTreeParseNode(const char* data_start, const char* data_end,
 void BinTreeSkipSpaces(const char** curr_pos);
 
 BinTreeErrors BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* math_filename);
+
+#endif
