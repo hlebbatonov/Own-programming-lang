@@ -1,6 +1,7 @@
 #ifndef BINARY_TREE_H
 #define BINARY_TREE_H
 #include "common.h"
+#include <math.h>
 
 #define VERIFY_ERROR(err) do {if (err != BIN_TREE_ERR_OK) return err;} while(0)
 
@@ -20,10 +21,11 @@ enum OP_FIXITY
 };
 
 
-static double AddFunc(double a, double b) {return a + b;}
-static double SubFunc(double a, double b) {return a - b;}
-static double MulFunc(double a, double b) {return a * b;}
-static double DivFunc(double a, double b) {return a / b;}
+static double AddFunc(double a, double b)  {return a + b;}
+static double SubFunc(double a, double b)  {return a - b;}
+static double MulFunc(double a, double b)  {return a * b;}
+static double DivFunc(double a, double b)  {return a / b;}
+static double SqrtFunc(double a, double b) {(void)b; return sqrt(a);}
 
 enum DUMP_FILE_TYPE
 {
@@ -45,18 +47,23 @@ struct op_info
 
 static const op_info op_table[] =
 {
-    [OP_ADD]  = {OP_ADD,  AddFunc, "+",     2, 1, INFIX},
-    [OP_SUB]  = {OP_SUB,  SubFunc, "-",     2, 1, INFIX},
-    [OP_MUL]  = {OP_MUL,  MulFunc, "*",     2, 2, INFIX},
-    [OP_DIV]  = {OP_DIV,  DivFunc, "/",     2, 2, INFIX},
-    [OP_POW]  = {OP_POW,  NULL,    "^",     2, 3, INFIX},
-    [OP_AS]   = {OP_AS,   NULL,    "=",     2, 4, INFIX},
-    [OP_IF]   = {OP_IF,   NULL,    "if",    2, 4, INFIX},
-    [OP_ELSE] = {OP_ELSE, NULL,    "else",  2, 4, INFIX},
-    [OP_OUT]  = {OP_OUT,  NULL,    "print", 1, 4, PREFIX},
-    [OP_SEQ]  = {OP_SEQ,  NULL,    ";",     2, 4, INFIX}
+    [OP_ADD]  = {OP_ADD,  AddFunc,  "+",      2, 1, INFIX},
+    [OP_SUB]  = {OP_SUB,  SubFunc,  "-",      2, 1, INFIX},
+    [OP_MUL]  = {OP_MUL,  MulFunc,  "*",      2, 2, INFIX},
+    [OP_DIV]  = {OP_DIV,  DivFunc,  "/",      2, 2, INFIX},
+    [OP_SQRT] = {OP_SQRT, SqrtFunc, "sqrt",   1, 3, PREFIX},
+    [OP_AS]   = {OP_AS,   NULL,     "=",      2, 4, INFIX},
+    [OP_EQ]   = {OP_EQ,   NULL,     "==",     2, 4, INFIX},
+    [OP_NEQ]  = {OP_NEQ,  NULL,     "!=",     2, 4, INFIX},
+    [OP_LT]   = {OP_LT,   NULL,     "\\<",    2, 4, INFIX},
+    [OP_GT]   = {OP_GT,   NULL,     "\\>",    2, 4, INFIX},
+    [OP_LEQ]  = {OP_LEQ,  NULL,     "\\<=",   2, 4, INFIX},
+    [OP_GEQ]  = {OP_GEQ,  NULL,     "\\>=",   2, 4, INFIX},
+    [OP_IF]   = {OP_IF,   NULL,     "if",     2, 4, INFIX},
+    [OP_ELSE] = {OP_ELSE, NULL,     "else",   2, 4, INFIX},
+    [OP_OUT]  = {OP_OUT,  NULL,     "print",  1, 4, PREFIX},
+    [OP_SEQ]  = {OP_SEQ,  NULL,     ";",      2, 4, INFIX}
 };
-
 static const size_t OP_TABLE_SIZE = sizeof(op_table) / sizeof(op_table[0]);
 
 struct var_info_t

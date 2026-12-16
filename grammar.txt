@@ -1,9 +1,9 @@
 program ::= stms* EOF
 stms    ::= {if_st | as_st}
-if_st   ::= "if" '(' ex ')' '{' stms '}' {"else" '{' stms '}' }?
+if_st   ::= "if" '(' comp ')' '{' stms '}' {"else" '{' stms '}' }?
 as_st   ::= VAR '=' ex
 
+comp ::= ex   { ["==" "!=" '<' '>' "<=" ">="] ex }?
 ex   ::= term { ['+' '-'] term }*
-term ::= pow  { ['*' '/'] pow  }*
-pow  ::= prim { '^'       pow  }?
-prim ::= NUM | VAR | '(' ex ')'
+term ::= prim { ['*' '/'] prim  }*
+prim ::= NUM | VAR | "sqrt" '(' ex ')' | '(' ex ')'

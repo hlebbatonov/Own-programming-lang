@@ -25,7 +25,7 @@ enum OP_CODE
     OP_SUB,
     OP_MUL,
     OP_DIV,
-    OP_POW,
+    OP_SQRT,
     OP_EQ,
     OP_NEQ,
     OP_LT,
@@ -68,7 +68,8 @@ static const lex_token_info_t KEYWORDS_TABLE[] =
 {
     {"if",   sizeof("if") - 1,   TOK_IF,   OP_IF},
     {"else", sizeof("else") - 1, TOK_ELSE, OP_ELSE},
-    {"print", sizeof("print") - 1, TOK_OUT,  OP_OUT}
+    {"print", sizeof("print") - 1, TOK_OUT,  OP_OUT},
+    {"sqrt", sizeof("sqrt") - 1, TOK_OP, OP_SQRT}
 };
 static const size_t KEYWORDS_TABLE_SIZE = sizeof(KEYWORDS_TABLE) / sizeof(KEYWORDS_TABLE[0]);
 
@@ -92,8 +93,7 @@ static const lex_token_info_t SYMBOLS_TABLE[] =
     {"+", sizeof("+") - 1,   TOK_OP,     OP_ADD},
     {"-", sizeof("-") - 1,   TOK_OP,     OP_SUB},
     {"*", sizeof("*") - 1,   TOK_OP,     OP_MUL},
-    {"/", sizeof("/") - 1,   TOK_OP,     OP_DIV},
-    {"^", sizeof("^") - 1,   TOK_OP,     OP_POW}
+    {"/", sizeof("/") - 1,   TOK_OP,     OP_DIV}
 };
 
 static const size_t SYMBOLS_TABLE_SIZE = sizeof(SYMBOLS_TABLE) / sizeof(SYMBOLS_TABLE[0]);

@@ -19,7 +19,6 @@ static bin_tree_node_t* GetExpression();
 static bin_tree_node_t* GetTerm();
 static bin_tree_node_t* GetPrimary();
 static bin_tree_node_t* GetNumber();
-static bin_tree_node_t* GetPower();
 static bin_tree_node_t* GetVar();
 static bin_tree_node_t* GetOut();
 static bin_tree_node_t* MakeNode(const token_t* token, bin_tree_node_t* left, bin_tree_node_t* right);
@@ -85,7 +84,7 @@ BinTreeErrors BinTreeGetTreeFromFileRecDown(bin_tree_t* tree, const char* prog_f
     }
     tree->root = new_root;
     tree->num_of_nodes = BinTreeCountNodes(tree->root);
-    free(buffer);
+    //free(buffer);
     return BIN_TREE_ERR_OK;
 }
 
@@ -254,13 +253,13 @@ static bin_tree_node_t* GetExpression()
 
 static bin_tree_node_t* GetTerm()
 {
-    bin_tree_node_t* val = GetPower();
+    bin_tree_node_t* val = GetPrimary();
     if (val == NULL) return NULL;
     while (CHECK_OP(OP_MUL) || CHECK_OP(OP_DIV))
     {
         const token_t* op = curr_token;
         curr_token++;
-        bin_tree_node_t* val_next = GetPower();
+        bin_tree_node_t* val_next = GetPrimary();
         if (val_next == NULL) {BinTreeRemoveSubtree(val); return NULL;}
         val = MakeNode(op, val, val_next);
     }
@@ -269,7 +268,7 @@ static bin_tree_node_t* GetTerm()
 
 static bin_tree_node_t* GetPrimary()
 {
-    bin_tree_node_t* val = 0;
+    bin_tree_node_t* val = NULL;
     if (CHECK_TOK(TOK_LCASE))
     {
         curr_token++;
@@ -279,26 +278,26 @@ static bin_tree_node_t* GetPrimary()
         curr_token++;
         return val;
     }
+    else if (CHECK_OP(OP_SQRT))
+    {
+        const token_t* sqrt_token = curr_token;
+        curr_token++;
+
+        if (!CHECK_TOK(TOK_LCASE)) return NULL;
+        curr_token++;
+
+        val = GetExpression();
+        if (val == NULL) return NULL;
+
+        if (!CHECK_TOK(TOK_RCASE)) {BinTreeRemoveSubtree(val); return NULL;}
+        curr_token++;
+
+        return MakeNode(sqrt_token, val, NULL);
+    }
     else if (CHECK_TOK(TOK_VAR))
         return GetVar();
 
     else return GetNumber();
-}
-
-static bin_tree_node_t* GetPower()
-{
-    bin_tree_node_t* val = GetPrimary();
-    if (val == NULL) return NULL;
-    if (CHECK_OP(OP_POW))
-    {
-        const token_t* op = curr_token;
-        curr_token++;
-        bin_tree_node_t* val_next = GetPower();
-        if (val_next == NULL) {BinTreeRemoveSubtree(val); return NULL;}
-        val = MakeNode(op, val, val_next);
-
-    }
-    return val;
 }
 
 static bin_tree_node_t* GetVar()

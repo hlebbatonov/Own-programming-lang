@@ -7,6 +7,8 @@ static const size_t VAR_TABLE_SIZE = 256;
 static var_info_t VAR_TABLE[VAR_TABLE_SIZE] = {};
 static size_t curr_num_of_vars = 0;
 
+#define NOP(file) fprintf((file), "PUSH 0\nMPUSH [254]\n")
+
 void AsmTranslateNode(bin_tree_node_t* node, FILE* asm_file, size_t* label_counter);
 
 static size_t GetVarAddr(const char* var_name, unsigned int var_len)
@@ -61,7 +63,7 @@ void AsmTranslateNode(bin_tree_node_t* node, FILE* asm_file, size_t* label_count
         case VAR:
         {
             size_t var_addr = GetVarAddr(node->data.var_info.name, node->data.var_info.len);
-            fprintf(asm_file, "MPUSH [%llu]\n", var_addr);
+            fprintf(asm_file, "MPOP [%llu]\n", var_addr);
             break;
         }
         case OPERAND:
@@ -75,7 +77,12 @@ void AsmTranslateNode(bin_tree_node_t* node, FILE* asm_file, size_t* label_count
                 AsmTranslateNode(node->right, asm_file, label_counter);
                 size_t addr = GetVarAddr(node->left->data.var_info.name,
                                       node->left->data.var_info.len);
-                fprintf(asm_file, "MPOP [%llu]\n", addr);
+                fprintf(asm_file, "MPUSH [%llu]\n", addr);
+            }
+            else if (node->data.operand == OP_SQRT)
+            {
+                AsmTranslateNode(node->left, asm_file, label_counter);
+                fprintf(asm_file, "SQRT\n");
             }
             else if (node->data.operand == OP_IF)
             {
@@ -98,11 +105,13 @@ void AsmTranslateNode(bin_tree_node_t* node, FILE* asm_file, size_t* label_count
                     fprintf(asm_file, "JMP end_if_%llu\n", curr_label_counter);
                     fprintf(asm_file, ":else_%llu\n", curr_label_counter);
                     AsmTranslateNode(node->right->right, asm_file, label_counter);
+                    NOP(asm_file);
                     fprintf(asm_file, ":end_if_%llu\n", curr_label_counter);
                 }
                 else
                 {
                     AsmTranslateNode(node->right, asm_file, label_counter);
+                    NOP(asm_file);
                     fprintf(asm_file, ":else_%llu\n", curr_label_counter);
                 }
             }
